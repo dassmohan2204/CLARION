@@ -1,6 +1,3 @@
-Copy the text below into your GitHub `README.md`.
-
-````markdown
 # CLARION
 
 **Turn vague requests into crystal-clear project briefs.**
@@ -191,9 +188,8 @@ Future work could expand the labelled evaluation dataset, add multilingual docum
 
 ## License
 
-This repository currently does not include a `LICENSE` file. Contact Phantom Coders about permission to reuse or redistribute the project source.
+CLARION is released under the [MIT License](LICENSE).
 
 ## Conclusion
 
 CLARION gives freelancers and clients a shared brief they can review before work begins. By preserving the client’s wording and making open decisions visible, it helps teams agree on what to deliver, what to clarify, and what to leave optional.
-````

@@ -1,0 +1,11 @@
+Freelance project request
+Date received: 10 May 2027
+Project: Website redesign
+
+We need to redesign our existing website. The new website will have four pages.
+We need responsive design, editable content, a contact form, SEO, fast loading times, testimonials, and a portfolio showcase.
+We are open to suggestions on design direction. We are not sure which platform to use.
+If possible, we might add appointment booking integration.
+Our budget is approximately $1,500. Our expected timeline is approximately one month.
+We already own a domain name, but we do not know the hosting provider.
+We already have a logo. We have some content, but need help with writing the remaining copy.

@@ -1,0 +1,10 @@
+import {test,expect} from 'vitest';
+import {analyzeRules as a} from '../server/engine.js';
+import {validate} from '../server/grok.js';
+const by=t=>Object.fromEntries(a(t).map(f=>[f.id,f]));
+test('vague website',()=>{const r=by('Build a modern website quickly for my business.');expect([r.type.status,r.design.status,r.deadline.status,r.budget.status,r.pages.status]).toEqual(['confirmed','unclear','unclear','missing','missing']);});
+test('e-commerce',()=>{const r=by('I need an e-commerce website with five pages, a payment gateway and a budget of ₹50,000.');for(const k of ['type','pages','payment gateway','budget'])expect(r[k].status).toBe('confirmed');expect(r.deadline.status).toBe('missing');});
+test('date conflict',()=>{const d=by('The website must launch on 10 May 2027. The launch date is 20 May 2027.').deadline;expect(d.conflict).toBe(true);expect(d.evidence).toHaveLength(2);});
+test('exclusion and optional',()=>{const r=by('Do not include checkout. Maybe add a blog.');expect(r.checkout.excluded).toBe(true);expect(r.blog.status).toBe('unclear');});
+test('logo has no hosting',()=>expect(by('Design a minimalist logo for my bakery.').hosting).toBeUndefined());
+test('fabricated quote dropped',()=>expect(validate('hello',[{label:'x',status:'confirmed',conflict:false,excluded:false,quotes:['bye'],explanation:'',question:''}])).toEqual([]));

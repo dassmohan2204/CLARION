@@ -1,0 +1,56 @@
+CLARION sample input • Fictional client scenario   Page 1 
+FREELANCE PROJECT REQUEST 
+Sample client brief for testing CLARION requirement analysis 
+Client   Northstar Studio (fictional)   Project   Website redesign 
+Received   12 December 2026   Contact   Maya, Marketing Lead 
+Original client message 
+Hi! We’re looking for someone to refresh our company website because it feels old and doesn’t bring in enough
+enquiries. We’re a small creative consultancy working with growing businesses. We want the new site to look
+modern, premium and professional, but not too corporate. Something clean with a bit of personality. Please take
+a look at our current site when we send the link and use it as a starting point.
+We need a homepage, an About page, a Services page and a Contact page. The homepage should explain
+what we do quickly, show some of our work and encourage visitors to get in touch. We also want a section for
+testimonials. We have a few quotes but they may need editing. Our services change occasionally, so we should
+be able to update the content ourselves without calling a developer every time.
+The site must work well on phones and desktops, load fast and be easy to find on Google. We would like a
+contact form that sends enquiries to our team email. It would be great if visitors could book an introductory call
+too, maybe using Calendly or something similar. We have a logo and some photos, but we might need help
+choosing additional images. Please use our existing brand colours if possible, although we are open to
+suggestions.
+We’re hoping to launch fairly soon, ideally in about a month. Our budget is around $1,500, but there may be
+some flexibility if the plan makes sense. We don’t have all the page content ready yet. We can provide rough
+notes and would like you to help make the wording sound better. We also need to know what you would need
+from us and how many rounds of changes are included.
+We already have a domain name, but I’m not sure who manages the hosting. We can share access once we
+find the details. Let us know what platform you recommend. We’ve heard of WordPress and Webflow, but don’t
+really know which is better. Could you send over an estimate and a few examples of similar work? Thanks! 
+Additional notes supplied by the client 
+• The company has an existing logo and brand colours, but the source files have not yet been located.
+• The client has approximately 6–8 project images and 3 testimonial quotes.
+• The team email address, current website URL and domain/hosting provider are not included in this request.
+• No sitemap, page copy, analytics report or formal brand guide has been supplied. 
+What the client expects from the freelancer 
+• Review the current website and recommend a suitable platform.
+• Provide a project estimate and examples of relevant previous work.
+• Plan and design the four requested pages.
+• Build a responsive website with editable content.
+• Set up the contact form and advise on appointment booking integration.
+• Improve basic search visibility and page loading performance. 
+
+CLARION sample input • Fictional client scenario   Page 2 
+• Explain the project timeline, client responsibilities and included revision rounds. 
+Important testing note 
+This is a fictional test request. It intentionally contains a mixture of confirmed details, vague preferences,
+assumptions and missing information. A good analysis should distinguish what the client explicitly requested
+from what still needs clarification. Do not treat suggestions such as Calendly, WordPress or Webflow as final
+decisions. 
+Suggested evaluation checklist (for the website tester) 
+Area   Expected analysis
+Confirmed   Four pages; responsive design; editable content; contact form; basic SEO/performance goals.
+Unclear   Meaning of “modern/premium”; exact visual direction; platform choice; booking tool; content-writing
+scope.
+Missing   Current website URL; domain/hosting access; team email; final copy; brand assets; launch date;
+approval contact.
+Constraints   Approx. $1,500 budget; target launch in about one month; client has limited content ready.
+Questions   Who supplies final content? What does SEO include? Is booking integration required? What is the exact
+launch date?
