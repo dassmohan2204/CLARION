@@ -1,3 +1,4 @@
+import { detectLanguage, normalizeRequest } from './language.js';
 ﻿export const VAGUE = /\b(modern|simple|quickly|soon|asap|affordable|user-friendly|professional|minimalist|clean|nice|flexible|maybe|around|approximately|not sure|undecided|open to suggestions)\b/i;
 export const OPTIONAL = /\b(maybe|if possible|ideally|considering|might (?:need|want|add|include)|could (?:add|include|use)|optional|nice[- ]to[- ]have|would be (?:great|nice|good)|perhaps|possibly)\b/i;
 export const UNCERTAIN = /\b(not sure|unknown|undecided|haven['’]t (?:decided|defined)|have not (?:decided|defined)|don['’]t (?:really )?know|do not (?:really )?know|open to suggestions|to be decided|to be confirmed|unsure|tbd)\b/i;
@@ -255,7 +256,39 @@ function mergeFinding(id, observations) {
   };
 }
 
-export function analyzeRules(text) {
+export function analyzeRules(source) {
+  // Match wrapped text consistently while retaining the original evidence offsets.
+  if (source.includes('\r\n')) {
+    const offsets = [];
+    for (let i = 0; i < source.length; i++) {
+      offsets.push(i);
+      if (source[i] === '\r' && source[i + 1] === '\n') i++;
+    }
+    offsets.push(source.length);
+    const findings = analyzeRules(source.replaceAll('\r\n', '\n'));
+    return findings.map(finding => ({
+      ...finding,
+      evidence: finding.evidence.map(span => {
+        const start = offsets[span.start], end = offsets[span.end];
+        return { start, end, text: source.slice(start, end) };
+      }),
+    }));
+  }
+  if (detectLanguage(source) !== 'es') return analyzeEnglish(source);
+  const { text, offsets } = normalizeRequest(source);
+  const sentences = requestSentences(source);
+  return analyzeEnglish(text).map(finding => {
+    const evidence = finding.evidence.map(span => {
+      const start = offsets[span.start], end = offsets[span.end];
+      return { start, end, text: source.slice(start, end) };
+    });
+    const supportingSentences = sentences.filter(sentence => evidence.some(span =>
+      span.start >= sentence.start && span.start < sentence.start + sentence.text.length)).map(s => s.text);
+    return { ...finding, evidence, supportingSentences };
+  });
+}
+
+function analyzeEnglish(text) {
   const found = new Map();
   const explicitlyMissing = new Set();
   let kind = 'general';

@@ -1,5 +1,7 @@
 # CLARION
 
+[Open CLARION](https://clarion-phi-neon.vercel.app) · [Source repository](https://github.com/Nithinvishnu2007/CLARION)
+
 **Turn vague requests into crystal-clear project briefs.**
 
 Developed by **Phantom Coders**, CLARION helps freelancers and project teams turn an initial client request into a structured, evidence-backed brief. It identifies what the client has agreed to, what still needs clarification, and which questions to ask before committing to scope, budget, or delivery.
@@ -12,7 +14,7 @@ CLARION separates these decisions and links its findings to the client's origina
 
 ## Features
 
-- **Request intake:** Paste a client message or upload a TXT, Markdown, PDF, JPG, JPEG, or PNG file using the file picker or drag-and-drop.
+- **Request intake:** Paste a client message or upload a TXT, Markdown, PDF, DOCX, JPG, JPEG, or PNG file using the file picker or drag-and-drop.
 - **Document processing:** Extract text from PDFs and use English OCR for images and scanned PDF pages. File extraction runs in the browser.
 - **Requirement classification:** Categorize findings as confirmed, unclear, missing, optional, tentative, or conflicting.
 - **Source evidence:** Highlight the original wording behind findings and distinguish existing resources from new deliverables.
@@ -27,7 +29,7 @@ CLARION separates these decisions and links its findings to the client's origina
 
 1. The user pastes a request or imports a file.
 2. For uploaded documents, the browser extracts the text and lets the user review it.
-3. The Express API analyses the request using the English rule-based engine or optional Grok integration.
+3. The Express API analyses the request using the English and Spanish rule-based engine or optional Grok integration.
 4. The review panel groups findings by classification and displays supporting text where available.
 5. The user can record clarifications and download the updated analysis or brief.
 
@@ -50,7 +52,7 @@ Grok requires both server configuration and user consent. When enabled, CLARION 
 | --- | --- | --- |
 | Frontend | React 18, Vite 6, JavaScript, CSS | Request editor, upload interface, review dashboard, and responsive galaxy theme |
 | Backend | Node.js, Express 4, Zod 4 | API routing and request validation |
-| Analysis | Context-aware English rules, optional Grok through the xAI API | Requirement extraction, classification, and follow-up questions |
+| Analysis | English rules with Spanish normalization, optional Grok through the xAI API | Requirement extraction, classification, and follow-up questions |
 | Document processing | PDF.js, Tesseract.js | PDF text extraction and English OCR |
 | Reporting | pdfmake, HTML, Markdown | Downloadable reports and project briefs |
 | API middleware | Helmet, express-rate-limit, dotenv | HTTP headers, request rate limits, and local configuration |
@@ -64,7 +66,14 @@ Grok requires both server configuration and user consent. When enabled, CLARION 
 - Node.js 24, or Node.js 22.13 and later in the 22.x release line
 - npm
 
-From the project root, run the following in Windows PowerShell:
+Clone the team repository using its HTTPS URL or extract the supplied source archive.
+
+```powershell
+git clone https://github.com/Nithinvishnu2007/CLARION.git CLARION
+Set-Location CLARION
+```
+
+From the directory containing package.json, run the following in Windows PowerShell:
 
 ```powershell
 npm.cmd ci
@@ -72,6 +81,12 @@ npm.cmd run dev
 ```
 
 Open **http://localhost:5173**. The local Express API defaults to port **5000**. On macOS or Linux, use `npm` in place of `npm.cmd`.
+
+### First review
+
+Paste “We need a website with 4 pages.” Leave Grok off and choose **Analyse request**. Open **Resolve** on the missing Budget card. Enter **$950**, save, and check that Brief evolution shows the change from missing to confirmed. Reload and export Markdown. Use **Clear saved review** to start again.
+
+For a production check, run **npm run build** and **npm start**, then visit http://localhost:5000. If you changed PORT, use that port. If the development UI opens but analysis fails, check that both processes started and visit http://localhost:5000/api/health. Stop the development processes before starting the production server on the same port.
 
 ### Environment variables
 
@@ -132,8 +147,10 @@ CLARION/
 ├── server/
 │   ├── app.js               # Shared Express API
 │   ├── index.js             # Local server entry point
-│   ├── engine.js            # English rule-based analysis
+│   ├── engine.js            # Rule-based analysis
 │   └── grok.js              # Optional xAI integration and validation
+├── evaluation/              # Labelled requests and precision, recall and F1
+├── submission/              # Product report, evaluation and roadmap
 ├── tests/                   # Regression tests and request fixtures
 ├── .env.example             # Environment variable template
 ├── .gitignore               # Excludes local secrets and generated files
@@ -142,9 +159,22 @@ CLARION/
 └── README.md
 ```
 
+## Round 3
+
+Run **npm run evaluate** to compare the local rules against 30 synthetic requests in evaluation/dataset.js. Run **npm run --silent evaluate -- --json** for machine-readable output. No API key or server is required.
+
+Each sample starts with the missing fields required for its project type. Explicit labels override those defaults. Copywriting as a project type alone does not count as a separate editing service. Matching uses request, field ID and category. An incorrect category counts as a false positive for the prediction and a false negative for the expected category. Extra and omitted fields count too. Undefined ratios score zero. These examples measure field classification only. They are a small development set with few rare cases, so scores cannot establish accuracy on unseen requests.
+
+- Paste English or Spanish text, for example “Necesitamos un sitio web con 5 páginas. Presupuesto de $900.” Language detection uses project keywords. Spanish support covers common project phrases, with English output and original source highlights. Unrecognized text falls back to English rules. Review dates, idioms and mixed languages manually.
+- Upload a DOCX to extract body paragraphs (up to 4 MB of uncompressed XML). Headers, images and formatting are skipped. PDF imports show page progress and use English OCR for scans and pages with only numeric or sparse text. Images are scaled and contrast-adjusted. OCR results below 40 confidence are discarded. Check any flagged pages and review the extracted text before analysis.
+- Open **Resolve**, enter one answer per question and choose **Save and re-analyse**. Replies are classified locally using field context even after an initial Grok analysis. A direct answer replaces the earlier decision. Estimates and uncertain replies can stay open. Review **Brief evolution**, update a reply or **Reopen** to undo it. Export the current brief as Markdown, HTML or PDF.
+- The latest original request, initial findings, saved replies and revised findings persist in this browser's local storage. Reloading recomputes revisions from the saved baseline. Consent and drafts are not saved. Use **Clear saved review** on shared devices. Editing the original resets the review.
+
 ## Testing and verification
 
-The latest release check passed **72 automated tests** and the production build. The original two-page **Northstar Studio** PDF passed **28 checked classifications** after being uploaded and analysed through the local API in Chrome.
+Run **npm run test:browser** with Microsoft Edge installed (or set BROWSER_CHANNEL to chrome for Google Chrome). Playwright builds the app and tests desktop and mobile widths on a temporary local server. It uses real rule-based analysis and fallback, simulates Grok success, and checks saved replies after reload. No xAI key is needed.
+
+The Round 3 clean install passed **87 automated tests**, a production build and the Edge journeys at 1366 and 390 pixels. Desktop intake tests cover empty and invalid uploads, a Spanish DOCX fixture, a generated two-page PDF, a synthetic PNG with real English OCR, the Northstar text fixture, cancellation and a failed request. Both widths check all three downloads, repeated Markdown export and reopening after refresh.
 
 The Northstar regression verifies that CLARION:
 
@@ -155,7 +185,6 @@ The Northstar regression verifies that CLARION:
 - Confirms the basic search visibility goal while keeping detailed SEO scope open.
 - Extracts the business objectives of refreshing the outdated website and generating more enquiries.
 
-Browser verification also covered file uploads, clarification replies, PDF, HTML, and Markdown downloads, theme and motion controls, and responsive layouts. The release dependency audit reported zero known vulnerabilities at the time it ran.
 
 **Evidence coverage** measures how many findings have supporting text or documented replies. **Classification accuracy** requires comparison against verified expected results.
 
@@ -182,9 +211,9 @@ The Vercel entry points passed local smoke tests. A hosted preview and live xAI 
 
 ## Limitations and future work
 
-The English rule-based engine can miss unfamiliar phrasing or complex context. OCR quality depends on the scan or image, so users should review extracted text before analysing it.
+The English and Spanish rule-based engine can miss unfamiliar phrasing or complex context. OCR quality depends on the scan or image, so users should review extracted text before analysing it.
 
-Future work could expand the labelled evaluation dataset, add multilingual document support, and compare how requirements change across client revisions.
+See the [product report](submission/CLARION-Product.pdf) or [text version](submission/CLARION-Product.md) for the full feature list, architecture, testing boundaries and roadmap. Planned work covers independent labels, multilingual OCR benchmarks and dated revisions. Run **node submission/product.mjs** from the root to rebuild the report and evaluation JSON. The included screenshot and test counts document the Round 3 run.
 
 ## License
 

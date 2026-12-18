@@ -7,7 +7,7 @@ pdfMake.addVirtualFileSystem(fonts);
 export function createAnalysisPdf({ request, engine, findings, metrics = analysisMetrics(findings), brief, replies }) {
   const review = findings.flatMap(finding => {
     const status = classificationOf(finding);
-    const explanation = replies[finding.id] ? 'Confirmed by the client’s reply.' : finding.explanation;
+    const explanation = finding.explanation;
     return [
       { text: `${finding.label} · ${status}`, style: 'finding' },
       ...(finding.existing ? [{ text: 'Existing resource', italics: true }] : []),

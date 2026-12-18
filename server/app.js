@@ -1,3 +1,4 @@
+import { detectLanguage } from './language.js';
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -20,12 +21,12 @@ app.post('/api/analyze', rateLimit({ windowMs: 60000, limit: 20 }), async (req, 
   const { text, consent } = parsed.data;
   if (consent && process.env.XAI_API_KEY && process.env.XAI_MODEL) {
     try {
-      return res.json({ engine: 'Grok', findings: await analyzeGrok(text) });
+      return res.json({ language: detectLanguage(text), engine: 'Grok', findings: await analyzeGrok(text) });
     } catch (error) {
       console.error('Grok failed:', error.name);
     }
   }
-  res.json({ engine: 'Rule-based engine', findings: analyzeRules(text) });
+  res.json({ language: detectLanguage(text), engine: 'Rule-based engine', findings: analyzeRules(text) });
 });
 
 export default app;

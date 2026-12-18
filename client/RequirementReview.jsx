@@ -14,7 +14,7 @@ export const findingTone = classificationOf;
 
 function FindingCard({ finding, selected, reply, draft, onSelect, onDraft, onConfirm, onReopen }) {
   const tone = findingTone(finding);
-  const canConfirm = draft?.trim() && !VAGUE.test(draft);
+  const canConfirm = draft?.trim();
 
   return <article id={`finding-${finding.id}`} className={`finding-card ${tone}${selected ? ' on' : ''}`}
     onPointerEnter={event => { if (event.pointerType === 'mouse') onSelect(finding.id); }}>
@@ -22,7 +22,7 @@ function FindingCard({ finding, selected, reply, draft, onSelect, onDraft, onCon
       {finding.label}<em>{tone}</em>
     </button>
     {finding.value && <p>{finding.value}</p>}
-    <small>{reply ? 'Confirmed by the client’s reply.' : finding.explanation}</small>
+    <small>{finding.explanation}</small>
     {finding.existing && <small>Existing resource</small>}
     {finding.confidence != null && <small>Classification confidence estimate {Math.round(finding.confidence * 100)}%</small>}
     {!!finding.supportingSentences?.length && <details>
@@ -30,19 +30,19 @@ function FindingCard({ finding, selected, reply, draft, onSelect, onDraft, onCon
       {finding.supportingSentences.map(sentence => <p key={sentence}>{sentence}</p>)}
     </details>}
     {reply && <button className="reopen-button" onClick={() => onReopen(finding.id)}>Reopen</button>}
-    {!reply && finding.status !== 'confirmed' && <details className="resolve-finding">
-      <summary>Resolve</summary>
+    {finding.status !== 'confirmed' && <details className="resolve-finding">
+      <summary>{reply ? 'Update reply' : 'Resolve'}</summary>
       {finding.question && <p>{finding.question}</p>}
       <div className="reply-controls">
-        <input aria-label={`Client reply for ${finding.label}`} value={draft || ''} onChange={event => onDraft(finding.id, event.target.value)}/>
-        <button disabled={!canConfirm} onClick={() => onConfirm(finding.id, draft.trim())}>Confirm response</button>
+        <input maxLength={1000} aria-label={`Client reply for ${finding.label}`} value={draft || ''} onChange={event => onDraft(finding.id, event.target.value)}/>
+        <button disabled={!canConfirm} onClick={() => onConfirm(finding.id, draft.trim())}>Save and re-analyse</button>
       </div>
       {draft && VAGUE.test(draft) && <small>This reply is still vague. Ask for a specific answer.</small>}
     </details>}
   </article>;
 }
 
-export default function RequirementReview({ busy, done, items, metrics, engine, selected, replies, drafts, onSelect, onDraft, onConfirm, onReopen }) {
+export default function RequirementReview({ busy, done, items, metrics, engine, grokFallback, selected, replies, drafts, onSelect, onDraft, onConfirm, onReopen }) {
   if (!done) return <div className={`review-empty${busy ? ' reviewing' : ''}`} role="status">
     <div className="review-visual" aria-hidden="true"><span>✦</span><i/><i/><i/></div>
     <strong>{busy ? 'Reviewing your request…' : 'Ready to review'}</strong>
@@ -53,8 +53,11 @@ export default function RequirementReview({ busy, done, items, metrics, engine, 
 
   return <>
     <div className="review-summary" aria-live="polite">
-      <h3>Analysis metrics</h3>
-      <p>{engine}</p>
+      <div className="metrics-heading">
+        <h3>Analysis metrics</h3>
+        <span className="engine-badge">{engine}</span>
+      </div>
+      {grokFallback && <small>Grok was unavailable. CLARION used its rule-based engine.</small>}
       <dl>{metricEntries(metrics).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <small>Evidence includes supplied text and confirmed replies. Classification accuracy requires verified examples.</small>
     </div>

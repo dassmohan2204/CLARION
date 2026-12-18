@@ -8,7 +8,7 @@ export function buildAnalysisReport({ request, engine, findings, metrics = analy
       <th scope="row">${escapeHtml(finding.label)}</th>
       <td>${escapeHtml(classificationOf(finding))}${finding.existing ? ' · existing resource' : ''}${finding.confidence == null ? '' : ` · estimated confidence ${Math.round(finding.confidence * 100)}%`}</td>
       <td>${escapeHtml(finding.value)}</td>
-      <td>${escapeHtml(replies[finding.id] ? 'Confirmed by the client’s reply.' : finding.explanation)}${finding.supportingSentences?.map(sentence => `<blockquote>${escapeHtml(sentence)}</blockquote>`).join('') || ''}</td>
+      <td>${escapeHtml(finding.explanation)}${finding.supportingSentences?.map(sentence => `<blockquote>${escapeHtml(sentence)}</blockquote>`).join('') || ''}</td>
       <td>${finding.status === 'confirmed' ? '' : escapeHtml(finding.question)}</td>
     </tr>`).join('');
 

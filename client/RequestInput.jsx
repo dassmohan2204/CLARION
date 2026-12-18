@@ -8,9 +8,9 @@ const EXAMPLES = [
   ['Logo design request', 'Design a minimalist logo for my bakery.'],
 ];
 
-export const REQUEST_EXTENSIONS = ['txt', 'md', 'pdf', 'jpg', 'jpeg', 'png'];
+export const REQUEST_EXTENSIONS = ['txt', 'md', 'pdf', 'docx', 'jpg', 'jpeg', 'png'];
 
-export default function RequestInput({ text, setText, maxLength, busy, importing, onImport, consent, setConsent, analyse, cancel }) {
+export default function RequestInput({ text, setText, maxLength, busy, importing, progress, onImport, consent, setConsent, analyse, cancel }) {
   const fileInput = useRef(null);
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
@@ -18,6 +18,7 @@ export default function RequestInput({ text, setText, maxLength, busy, importing
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   return <>
+    <small>English and Spanish · Analyses and answers are saved in this browser.</small>
     <div className="request-editor">
       <textarea aria-label="Client request" aria-describedby="request-count" value={text} maxLength={maxLength} disabled={disabled}
         onChange={event => setText(event.target.value)}
@@ -60,9 +61,9 @@ export default function RequestInput({ text, setText, maxLength, busy, importing
       <span className="upload-icon" aria-hidden="true">↑</span>
       <div className="upload-copy">
         <strong>Drop a request file here</strong>
-        <small id="request-file-help">TXT, Markdown, PDF, JPG or PNG · 10 MB max. Imports replace the text above.</small>
+        <small id="request-file-help">TXT, Markdown, PDF, DOCX, JPG or PNG · 10 MB max. Imports replace the text above.</small>
         <small>PDFs up to 25 pages. Images and scans use English text recognition.</small>
-        {importing && <small role="status">Reading request file…</small>}
+        {importing && <small role="status">{progress || 'Reading request file…'}</small>}
       </div>
       <input ref={fileInput} type="file" hidden accept={REQUEST_EXTENSIONS.map(ext => `.${ext}`).join(',')}
         onChange={event => {
@@ -73,7 +74,8 @@ export default function RequestInput({ text, setText, maxLength, busy, importing
     </div>
     <div className="request-footer">
       <label className="consent-option"><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)}/>
-        <span>Send this request to Grok (xAI)<small>Leave off to use CLARION’s rule-based engine.</small></span>
+        <span><strong>Analyse with Grok (xAI)</strong>
+          <small>{consent ? 'Analysing will send this request to xAI.' : 'Leave off to use CLARION’s rule-based engine.'}</small></span>
       </label>
       <div className="panel-actions">
         <button className="primary analyse-button" disabled={disabled} onClick={analyse}>

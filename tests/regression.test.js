@@ -205,3 +205,9 @@ test('HTML and PDF exports accept the structured brief and classification data',
   const buffer = await new Promise(resolve => createAnalysisPdf(report).getBuffer(resolve));
   expect(Buffer.from(buffer).subarray(0, 5).toString()).toBe('%PDF-');
 });
+
+test('Northstar classifications survive Windows and Unix line endings', () => {
+  const summary = source => analyzeRules(source).map(f => [f.id, f.classification]);
+  const unix = northstar.replace(/\r\n/g, '\n');
+  expect(summary(unix.replaceAll('\n', '\r\n'))).toEqual(summary(unix));
+});

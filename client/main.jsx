@@ -1,4 +1,6 @@
-import { useCallback, useState, useRef } from 'react';
+import { withTimeout } from './operation.js';
+import { restore, revise, storageKey } from './evolution.js';
+import { useEffect, useMemo, useCallback, useState, useRef } from 'react';
 import Background from './Background.jsx';
 import { createRoot } from 'react-dom/client';
 import Opening, { OPENING_KEY } from './Opening.jsx';
@@ -43,7 +45,10 @@ function App() {
 }
 
 function Workspace() {
-  const [text,setText]=useState(''), [result,setResult]=useState(null), [replies,setReplies]=useState({}), [drafts,setDrafts]=useState({});
+  const [saved] = useState(restore);
+  const [progress, setProgress] = useState('');
+  const [storageError, setStorageError] = useState(false);
+  const [text,setText]=useState(saved.text || ''), [result,setResult]=useState(saved.result || null), [replies,setReplies]=useState(saved.replies || {}), [drafts,setDrafts]=useState({});
   const [sel,setSel]=useState(''), [error,setError]=useState(''), [consent,setConsent]=useState(false), [motion,setMotion]=useState(true), [light,setLight]=useState(false);
   const abort=useRef();
   const [importing, setImporting] = useState(false);
@@ -58,20 +63,25 @@ function Workspace() {
 
     setError('');
     const extension = file.name.match(/\.([^.]+)$/)?.[1].toLowerCase();
-    if (!REQUEST_EXTENSIONS.includes(extension)) return setError('Choose a TXT, Markdown, PDF, JPG, or PNG file.');
+    if (!REQUEST_EXTENSIONS.includes(extension)) return setError('Choose a TXT, Markdown, PDF, DOCX, JPG, or PNG file.');
     if (file.size > MAX_FILE_BYTES) return setError('Choose a file of 10 MB or less.');
 
     importingFile.current = true;
-    setImporting(true);
+    setProgress(''); setImporting(true);
+    const job = new AbortController();
     try {
       const { readRequestFile } = await import('./request-file.js');
-      const contents = await readRequestFile(file, extension, MAX_REQUEST_LENGTH);
+      const contents = await withTimeout(readRequestFile(file, extension, MAX_REQUEST_LENGTH,
+        value => { if (!job.signal.aborted) setProgress(value); },
+        value => { if (!job.signal.aborted) setError(value); }, job.signal),
+        120000, 'Import timed out. Try a smaller document or paste the text.');
       if (!contents.trim()) return setError('No readable request text was found in the file.');
       if (contents.length > MAX_REQUEST_LENGTH) return setError('The request file must contain 20,000 characters or fewer.');
       setText(contents);
     } catch (failure) {
       setError(failure.message || 'Could not read the request file.');
     } finally {
+      job.abort();
       importingFile.current = false;
       setImporting(false);
     }
@@ -82,17 +92,32 @@ function Workspace() {
     if(!text.trim()) return setError('Enter a client message or upload a request file first.');
     abort.current=new AbortController(); setError(''); setResult('busy');
     try {
-      const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,consent}),signal:abort.current.signal});
+      const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,consent}),signal:AbortSignal.any([abort.current.signal, AbortSignal.timeout(45000)])});
       const d=await r.json(); if(!r.ok) throw new Error(d.error);
-      setReplies({}); setDrafts({}); setSel(''); setCopyStatus(''); setResult(d);
+      setReplies({}); setDrafts({}); setSel(''); setCopyStatus(''); setResult({ ...d, grokFallback: consent && d.engine !== 'Grok' });
     } catch(e) { setResult(null); if(e.name!=='AbortError') setError('Analysis failed. Your message is unchanged, so you can try again.'); }
     finally { abort.current = undefined; }
   }
   const busy=result==='busy', done=result&&!busy;
-  const items = done ? result.findings.map(finding => replies[finding.id] ? {
-    ...finding, status: 'confirmed', classification: 'confirmed', conflict: false,
-    excluded: false, approximate: false, resolvedByClient: true, confidence: null, value: replies[finding.id],
-  } : finding) : [];
+  const items = useMemo(() => done ? revise(result.findings, replies) : [], [done, result, replies]);
+  useEffect(() => {
+    if (!done) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ text, result, replies, revised: items }));
+      setStorageError(false);
+    } catch { setStorageError(true); }
+  }, [done, text, result, replies, items]);
+
+  function resetReview(clear) {
+    try { localStorage.removeItem(storageKey); setStorageError(false); }
+    catch { setStorageError(true); }
+    if (clear) setText('');
+    setResult(null);
+    setReplies({});
+    setDrafts({});
+    setConsent(false);
+    setError('');
+  }
   const metrics = analysisMetrics(items);
   const spans=items.flatMap(f=>f.evidence.map(e=>({...e,f})));
   const cuts=[...new Set([0,text.length,...spans.flatMap(s=>[s.start,s.end])])].sort((a,b)=>a-b);
@@ -116,12 +141,13 @@ function Workspace() {
     downloadFile(report, 'text/html;charset=utf-8', 'clarion-analysis-report.html');
   };
   async function downloadPdfReport() {
+    if (exportingPdf) return;
     setExportingPdf(true);
     setError('');
     try {
       const { createAnalysisPdf } = await import('./analysis-pdf.js');
       const pdf = createAnalysisPdf({ request: text, engine, findings: items, metrics, brief, replies });
-      const blob = await new Promise(resolve => pdf.getBlob(resolve));
+      const blob = await withTimeout(new Promise(resolve => pdf.getBlob(resolve)), 30000, 'PDF generation timed out.');
       downloadFile(blob, 'application/pdf', 'clarion-analysis-report.pdf');
     } catch {
       setError('Could not create the PDF report. Please try again.');
@@ -161,6 +187,7 @@ function Workspace() {
         <section className="panel request-panel" aria-labelledby="request-heading">
           <div className="panel-heading"><h2 id="request-heading">Client request</h2></div>
           {done ? <>
+            <small>Language · {{ en: 'English', es: 'Spanish · limited vocabulary' }[result.language] || 'Uncertain · English fallback'}</small>
             <p className="source">{cuts.slice(0, -1).map((start, index) => {
               const end = cuts[index + 1];
               const hit = spans.filter(span => span.start <= start && span.end >= end);
@@ -179,19 +206,38 @@ function Workspace() {
                   }
                 }}>{fragment}</mark>;
             })}</p>
-            <button onClick={() => { setResult(null); setError(''); }}>Edit message</button>
+            <button onClick={() => resetReview(false)}>Edit message and reset review</button>
+            <button onClick={() => resetReview(true)}>Clear saved review</button>
+            <p><small>Review and answers are saved in this browser. Clear after use on shared devices.</small></p>
           </> : <RequestInput text={text} setText={value => { setText(value); setError(''); }} maxLength={MAX_REQUEST_LENGTH} busy={busy} importing={importing}
-            onImport={importRequest} consent={consent} setConsent={setConsent} analyse={analyse} cancel={() => abort.current?.abort()}/>}
+            progress={progress} onImport={importRequest} consent={consent} setConsent={setConsent} analyse={analyse} cancel={() => abort.current?.abort()}/>}
+          {storageError && <p role="alert">Cannot update browser storage. Export before leaving.</p>}
           {error && <p role="alert">{error}</p>}
         </section>
         <section className="panel review-panel" aria-labelledby="review-heading" aria-busy={busy}>
           <div className="panel-heading"><h2 id="review-heading">Requirement review</h2></div>
-          <RequirementReview busy={busy} done={done} items={items} metrics={metrics} engine={engine} selected={sel} replies={replies}
+          {done && Object.keys(replies).length > 0 && <section className="evolution" aria-live="polite">
+            <h3>Brief evolution</h3>
+            <p>{items.filter(f => f.resolvedByClient).length} newly confirmed · {metrics.unresolved} still open</p>
+            {items.map(item => {
+              const before = result.findings.find(f => f.id === item.id);
+              if (before === item) return null;
+              return <p key={item.id}><strong>{item.label}</strong> · {before ? findingTone(before) : 'new'} → {findingTone(item)}
+                <br/>{before?.value || 'Unspecified'} → {item.value}</p>;
+            })}
+          </section>}
+          {done && metrics.unresolved > 0 && <p className="review-hint">Choose a question below or open <strong>Resolve</strong> on a card. Save a client reply to update the brief.</p>}
+          <RequirementReview busy={busy} done={done} items={items} metrics={metrics} engine={engine} grokFallback={result?.grokFallback} selected={sel} replies={replies}
             drafts={drafts} onSelect={pick} onDraft={(id, value) => setDrafts(current => ({ ...current, [id]: value }))}
-            onConfirm={(id, value) => setReplies(current => ({ ...current, [id]: value }))}
-            onReopen={id => setReplies(({ [id]: removed, ...current }) => current)}/>
+            onConfirm={(id, value) => { setCopyStatus(''); setReplies(current => ({ ...current, [id]: value })); }}
+            onReopen={id => {
+              setCopyStatus('');
+              setReplies(({ [id]: removed, ...current }) => id === 'type'
+                ? Object.fromEntries(Object.entries(current).filter(([key]) => result.findings.some(f => f.id === key)))
+                : current);
+            }}/>
           {done && <section className="brief-section">
-            <h3>Project brief</h3>
+            <h3>{Object.keys(replies).length ? 'Updated project brief' : 'Project brief'}</h3>
             <pre>{brief}</pre>
             <div className="panel-actions">
               <button className="primary" disabled={exportingPdf} onClick={downloadPdfReport}>{exportingPdf ? 'Preparing PDF…' : 'Download PDF report'}</button>
