@@ -5,14 +5,14 @@ import samples from '../evaluation/dataset.js';
 import { evaluate } from '../evaluation/metrics.js';
 import { analyzeRules } from '../server/engine.js';
 import { detectLanguage } from '../server/language.js';
-import { revise, restore } from '../client/evolution.js';
-import { buildProjectBrief } from '../client/analysis-insights.js';
-import { buildAnalysisReport } from '../client/analysis-report.js';
-import { documentXml } from '../client/docx.js';
-import { filterOcr } from '../client/request-ocr.js';
+import { revise, restore, validAnalysis } from '../client/evolution.js';
+import { buildProjectBrief } from '../client/reports/analysis-insights.js';
+import { buildAnalysisReport } from '../client/reports/analysis-report.js';
+import { documentXml } from '../client/documents/docx.js';
+import { filterOcr } from '../client/documents/request-ocr.js';
 
 test('all categories have ground truth and distinct requests', () => {
-  expect(new Set(samples.map(s => s.text)).size).toBe(30);
+  expect(new Set(samples.map(s => s.text)).size).toBe(40);
   for (const row of Object.values(evaluate(samples).scores)) expect(row.tp + row.fn).toBeGreaterThan(0);
 });
 
@@ -89,3 +89,25 @@ test('damaged storage does not prevent starting a new brief', () => {
   try { expect(restore()).toEqual({}); }
   finally { vi.unstubAllGlobals(); }
 });
+
+test('all labelled development cases remain aligned', () => {
+  expect(evaluate(samples).errors).toEqual([]);
+});
+
+test('duplicate predictions reduce precision', () => {
+  const prediction = { id: 'budget', classification: 'confirmed' };
+  const report = evaluate([{ text: 'Budget $20', labels: { budget: 'confirmed' } }], () => [prediction, prediction]);
+  expect(report.scores.confirmed.precision).toBe(0.5);
+});
+
+test('invalid evidence cannot break a restored workspace', () => {
+  const findings = analyzeRules('Website');
+  findings[0].evidence = [null];
+  expect(validAnalysis({ engine: 'Rules', findings }, 'Website')).toBe(false);
+});
+
+test.each([['budget', '$300 to $500'], ['budget', '5 pages'], ['deadline', '2027-02-29'], ['deadline', '12345'], ['pages', '5 to 7']])(
+  'an ambiguous or invalid %s reply stays open: %s', (id, value) => {
+    const findings = revise(analyzeRules('Build a website.'), { [id]: value });
+    expect(findings.find(f => f.id === id).classification).toBe('unclear');
+  });

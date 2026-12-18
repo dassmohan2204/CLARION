@@ -1,12 +1,12 @@
 import { withTimeout } from './operation.js';
-import { restore, revise, storageKey } from './evolution.js';
+import { restore, revise, storageKey, validAnalysis } from './evolution.js';
 import { useEffect, useMemo, useCallback, useState, useRef } from 'react';
 import Background from './Background.jsx';
 import { createRoot } from 'react-dom/client';
 import Opening, { OPENING_KEY } from './Opening.jsx';
 import phantomCoderLogo from './phantom-coder-logo.png';
-import { buildAnalysisReport, downloadFile } from './analysis-report.js';
-import { analysisMetrics, buildProjectBrief } from './analysis-insights.js';
+import { buildAnalysisReport, downloadFile } from './reports/analysis-report.js';
+import { analysisMetrics, buildProjectBrief } from './reports/analysis-insights.js';
 import RequestInput, { REQUEST_EXTENSIONS } from './RequestInput.jsx';
 import RequirementReview, { findingTone } from './RequirementReview.jsx';
 import './style.css';
@@ -70,7 +70,7 @@ function Workspace() {
     setProgress(''); setImporting(true);
     const job = new AbortController();
     try {
-      const { readRequestFile } = await import('./request-file.js');
+      const { readRequestFile } = await import('./documents/request-file.js');
       const contents = await withTimeout(readRequestFile(file, extension, MAX_REQUEST_LENGTH,
         value => { if (!job.signal.aborted) setProgress(value); },
         value => { if (!job.signal.aborted) setError(value); }, job.signal),
@@ -89,14 +89,35 @@ function Workspace() {
 
   async function analyse() {
     if (abort.current || importingFile.current) return;
-    if(!text.trim()) return setError('Enter a client message or upload a request file first.');
-    abort.current=new AbortController(); setError(''); setResult('busy');
+    if (!text.trim()) return setError('Enter a client message or upload a request file first.');
+    abort.current = new AbortController();
+    setError('');
+    setResult('busy');
     try {
-      const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,consent}),signal:AbortSignal.any([abort.current.signal, AbortSignal.timeout(45000)])});
-      const d=await r.json(); if(!r.ok) throw new Error(d.error);
-      setReplies({}); setDrafts({}); setSel(''); setCopyStatus(''); setResult({ ...d, grokFallback: consent && d.engine !== 'Grok' });
-    } catch(e) { setResult(null); if(e.name!=='AbortError') setError('Analysis failed. Your message is unchanged, so you can try again.'); }
-    finally { abort.current = undefined; }
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, consent }),
+        signal: AbortSignal.any([abort.current.signal, AbortSignal.timeout(45000)]),
+      });
+      if (response.status === 429) {
+        setResult(null);
+        setError('Too many requests. Wait one minute and try again.');
+        return;
+      }
+      const analysis = await response.json();
+      if (!response.ok || !validAnalysis(analysis, text)) throw new Error('Invalid analysis response');
+      setReplies({});
+      setDrafts({});
+      setSel('');
+      setCopyStatus('');
+      setResult({ ...analysis, grokFallback: consent && analysis.engine !== 'Grok' });
+    } catch (failure) {
+      setResult(null);
+      if (failure.name !== 'AbortError') setError('Analysis failed. Your message is unchanged, so you can try again.');
+    } finally {
+      abort.current = undefined;
+    }
   }
   const busy=result==='busy', done=result&&!busy;
   const items = useMemo(() => done ? revise(result.findings, replies) : [], [done, result, replies]);
@@ -145,7 +166,7 @@ function Workspace() {
     setExportingPdf(true);
     setError('');
     try {
-      const { createAnalysisPdf } = await import('./analysis-pdf.js');
+      const { createAnalysisPdf } = await import('./reports/analysis-pdf.js');
       const pdf = createAnalysisPdf({ request: text, engine, findings: items, metrics, brief, replies });
       const blob = await withTimeout(new Promise(resolve => pdf.getBlob(resolve)), 30000, 'PDF generation timed out.');
       downloadFile(blob, 'application/pdf', 'clarion-analysis-report.pdf');

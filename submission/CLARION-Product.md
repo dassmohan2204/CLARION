@@ -49,7 +49,7 @@ The latest review survives reloads in the same browser. Editing the source reset
 
 ## 1    Labelled requests and measurement
 
-Thirty synthetic requests cover websites, commerce, mobile apps, branding, UI/UX and copywriting. Each has a field-level answer key. The evaluation command runs the current rules and prints category scores and mismatches. JSON output supports repeat comparisons.
+Forty synthetic requests cover websites, commerce, mobile apps, branding, UI/UX and copywriting. Each has a field-level answer key. The evaluation command runs the current rules and prints category scores and mismatches. JSON output supports repeat comparisons.
 
 ## 2    Language and document support
 
@@ -97,22 +97,22 @@ Express serves the production build locally. Vercel configuration maps static as
 
 # How the rules performed
 
-## 30 requests    /    180 labelled findings    /    2 extra predictions
+## 40 requests    /    242 labelled findings    /    0 field mismatches
 
 A true positive requires the same request, field ID and category. A wrong category adds a false positive to the predicted class and a false negative to the expected class. Missing predictions reduce recall. Extra predictions reduce precision.
 
 | Category | Labels | Precision | Recall | F1 |
 |---|---|---|---|---|
-| Confirmed | 58 | 96.7% | 100.0% | 98.3% |
-| Unclear | 5 | 100.0% | 100.0% | 100.0% |
-| Missing | 105 | 100.0% | 100.0% | 100.0% |
-| Optional | 4 | 100.0% | 100.0% | 100.0% |
-| Tentative | 4 | 100.0% | 100.0% | 100.0% |
-| Conflict | 4 | 100.0% | 100.0% | 100.0% |
+| Confirmed | 80 | 100.0% | 100.0% | 100.0% |
+| Unclear | 9 | 100.0% | 100.0% | 100.0% |
+| Missing | 137 | 100.0% | 100.0% | 100.0% |
+| Optional | 5 | 100.0% | 100.0% | 100.0% |
+| Tentative | 6 | 100.0% | 100.0% | 100.0% |
+| Conflict | 5 | 100.0% | 100.0% | 100.0% |
 
-## What the two mismatches mean
+## How the benchmark changed
 
-Two copywriting requests generated an extra confirmed writing-help field. The annotation counts copywriting as the project type and does not infer a second service. The report retains both mismatches for inspection.
+The original 30 sets of labels were retained. Ten additional examples exposed problems with exclusions, dates and ranges. The rules now distinguish a copywriting project from extra editing work. All examples were available during development.
 
 ## How to interpret the scores
 
@@ -128,9 +128,9 @@ Run npm run evaluate for the table and mismatches. Run npm run --silent evaluate
 
 # Testing and recovery
 
-## Fresh installation    /    87 automated tests passed
+## Fresh installation    /    103 automated tests passed
 
-A separate temporary project copy installed dependencies from package-lock.json with npm ci. npm run check passed four Vitest suites and built the production client. The same copy ran the browser suite without a configured xAI account.
+A separate temporary project copy installed dependencies from package-lock.json with npm ci. npm run check passed five Vitest suites and built the production client. The same copy ran the browser suite without a configured xAI account.
 
 ## Northstar Studio regression
 
@@ -150,7 +150,7 @@ The interface blocks overlapping analyses, preserves the draft after failure and
 
 ## Coverage boundaries
 
-Mobile checks used an Edge viewport. Live xAI calls, a public deployment, physical phones and difficult real-world scans were outside this run. Vite reports large lazy-loaded PDF bundles.
+Mobile checks used an Edge viewport. Live xAI calls, physical phones and difficult real-world scans were outside this run. Vite reports large lazy-loaded PDF bundles.
 
 # What comes next
 
@@ -160,7 +160,7 @@ Spanish support uses a limited vocabulary. OCR is English-only. The DOCX reader 
 
 ## Next four weeks    /    Validate classification
 
-The AI and testing owners will collect permissioned, anonymized requests, have two reviewers label them independently and reserve a held-out test set. Review the duplicate writing-help cases first. Publish per-class counts and scores alongside the current baseline.
+The AI and testing owners will collect permissioned, anonymized requests, have two reviewers label them independently and reserve a held-out test set. Publish per-class counts and scores alongside the current baseline.
 
 ## Months two and three    /    Improve document quality
 

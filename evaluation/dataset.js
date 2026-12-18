@@ -16,7 +16,7 @@ function sample(kind, text, confirmed = '', other = {}) {
   return { text, labels };
 }
 
-export default [
+export const baseline = [
   sample('site', 'Our bakery needs a website with 4 pages. Budget is $900.', 'pages budget'),
   sample('site', 'Build a website for my ceramics studio. Maybe include a blog.', '', { optional: 'blog' }),
   sample('site', 'We need a website for the clinic. Budget is $800. Budget is $1200.', '', { conflict: 'budget' }),
@@ -48,3 +48,20 @@ export default [
   sample('copy', 'Need copywriting for 12 posts. Budget is not sure yet.', 'writing-scope', { unclear: 'budget' }),
   sample('site', 'Our rescue needs a website. Launch by June 15, 2027. Include a contact form.', 'deadline contact_form'),
 ];
+
+
+// Additional review cases use the same checklist. Keep the original set intact.
+export const reviewCases = [
+  sample('site', 'We need a website without a blog.', 'blog'),
+  sample('site', 'I need a website, budget TBD.', '', { unclear: 'budget' }),
+  sample('site', 'Our shelter needs a website. Budget is $500 to $800.', '', { unclear: 'budget' }),
+  sample('site', 'We need a website. Launch by February 31, 2027.', '', { unclear: 'deadline' }),
+  sample('site', 'Necesitamos un sitio web. Presupuesto de 1200 euros. Fecha límite: 15 de junio de 2027.', 'budget deadline'),
+  sample('app', 'Build an app for Android. Users can log in. Maybe add push notifications.', 'app-platforms app-scope login', { optional: 'push_notifications' }),
+  sample('brand', 'We need a logo. Deliver SVG. Our budget is $1,000. Budget is $1,500.', 'formats', { conflict: 'budget' }),
+  sample('store', 'Our store needs an online store with checkout. About $3200 is available.', 'checkout', { tentative: 'budget' }),
+  sample('ux', 'We need UI/UX design for 6 screens. Audience: nurses. Deadline TBD.', 'design-scope audience', { unclear: 'deadline' }),
+  sample('copy', 'We need content writing for 4 articles. Target users are parents. Budget is around $800.', 'writing-scope audience', { tentative: 'budget' }),
+];
+
+export default [...baseline, ...reviewCases];

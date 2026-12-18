@@ -12,6 +12,8 @@
     "check": "npm test && npm run build",
     "test": "vitest run",
     "evaluate": "node evaluation/run.js",
+    "verify": "npm run check && npm run evaluate && node tests/browser.mjs",
+    "report": "node submission/product.mjs",
     "test:browser": "npm run build && node tests/browser.mjs"
   },
   "dependencies": {

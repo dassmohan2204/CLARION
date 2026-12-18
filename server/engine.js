@@ -1,5 +1,5 @@
 import { detectLanguage, normalizeRequest } from './language.js';
-﻿export const VAGUE = /\b(modern|simple|quickly|soon|asap|affordable|user-friendly|professional|minimalist|clean|nice|flexible|maybe|around|approximately|not sure|undecided|open to suggestions)\b/i;
+export const VAGUE = /\b(modern|simple|quickly|soon|asap|affordable|user-friendly|professional|minimalist|clean|nice|flexible|maybe|around|approximately|not sure|undecided|open to suggestions)\b/i;
 export const OPTIONAL = /\b(maybe|if possible|ideally|considering|might (?:need|want|add|include)|could (?:add|include|use)|optional|nice[- ]to[- ]have|would be (?:great|nice|good)|perhaps|possibly)\b/i;
 export const UNCERTAIN = /\b(not sure|unknown|undecided|haven['’]t (?:decided|defined)|have not (?:decided|defined)|don['’]t (?:really )?know|do not (?:really )?know|open to suggestions|to be decided|to be confirmed|unsure|tbd)\b/i;
 export const APPROXIMATE = /\b(about|around|roughly|approximately|approx\.?|estimated|tentative|ballpark)\b|~/i;
@@ -17,12 +17,12 @@ const PAGE_RANGE = new RegExp('\\b' + NUMBER + '\\s*(?:[-–]|to|or)\\s*' + NUMB
 const DURATION = new RegExp('\\b(?:(?:' + NUMBER + '|an?)\\s*[- ]\\s*)(?:business days?|days?|weeks?|months?)\\b', 'gi');
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const DATE = new RegExp('\\b(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)? ' + MONTH + '\\.?[,]?(?: \\d{4})?|' + MONTH + '\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|\\d{1,2}/\\d{1,2}/\\d{2,4})\\b', 'gi');
-const MONEY = /(?:\b(?:USD|INR|EUR|GBP|CAD|AUD|Rs\.?)|[$₹€£])\s*\d[\d,]*(?:\.\d+)?\s*(?:k\b)?|\b\d[\d,]*(?:\.\d+)?\s*(?:USD|INR|EUR|GBP|CAD|AUD|dollars?|rupees?)\b/gi;
+const MONEY = /(?:\b(?:USD|INR|EUR|GBP|CAD|AUD|Rs\.?)|[$₹€£])\s*\d[\d,]*(?:\.\d+)?\s*(?:k\b)?|\b\d[\d,]*(?:\.\d+)?\s*(?:USD|INR|EUR|GBP|CAD|AUD|euros?|dollars?|rupees?)\b/gi;
 const TIMELINE = /\b(deadline|launch|delivery|deliver|complete|finish|timeline|turnaround|go live|due|ready|within|by|take)\b/i;
 const URL = /(?:https?:\/\/|www\.)[^\s,;<>]+/gi;
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const PLATFORMS = /\b(WordPress|Webflow|Wix|Squarespace|Shopify|WooCommerce|Drupal|React Native|Flutter|iOS|Android|custom(?:[- ]built| development| solution))\b/gi;
-const TYPE = /\b(?:website redesign|(?:redesign(?:ing)?|revamp(?:ing)?|refresh(?:ing)?) (?:of )?(?:our |the |my |an? )?(?:existing |company |business |outdated )*(?:website|site)|e[- ]?commerce (?:website|site|store|platform)|online store|mobile (?:application|app)|web (?:application|app)|ui\s*[/&-]\s*ux design|user interface design|content writing|website copywriting|copywriting|brand identity|branding|website|logo)\b/gi;
+const TYPE = /\b(?:website redesign|(?:redesign(?:ing)?|revamp(?:ing)?|refresh(?:ing)?) (?:of )?(?:our |the |my |an? )?(?:existing |company |business |outdated )*(?:website|site)|e[- ]?commerce (?:website|site|store|platform)|online store|mobile (?:application|app)|app(?= for (?:Android|iOS)\b)|web (?:application|app)|ui\s*[/&-]\s*ux design|user interface design|content writing|website copywriting|copywriting|brand identity|branding|website|logo)\b/gi;
 
 const FIELDS = {
   type: ['Project type', 'What exactly should be delivered?', 100],
@@ -138,7 +138,7 @@ export function requestSentences(text) {
 }
 
 function clauses(sentence) {
-  const separator = /;\s*|(?:,\s*)?\s*\b(?:but|however|whereas)\b\s*[:,]?\s*|(?:,\s*|\s+\band\b\s+)(?=(?:maybe|if possible|ideally|it would be (?:great|nice|good)|we (?:are considering|are not sure|might|already)|(?:we )?(?:may|might|could|don['’]t|do not))\b)/gi;
+  const separator = /,\s*(?=(?:(?:our|the) )?(?:budget|deadline|timeline)\b)|;\s*|(?:,\s*)?\s*\b(?:but|however|whereas)\b\s*[:,]?\s*|(?:,\s*|\s+\band\b\s+)(?=(?:maybe|if possible|ideally|it would be (?:great|nice|good)|we (?:are considering|are not sure|might|already)|(?:we )?(?:may|might|could|don['’]t|do not))\b)/gi;
   const chunks = [];
   let start = 0;
   for (const match of sentence.text.matchAll(separator)) {
@@ -150,7 +150,7 @@ function clauses(sentence) {
 }
 
 export function isExcluded(text) {
-  return /\b(?:do not|don['’]t|must not|should not|no need (?:for|to)|without|exclude|not required|no\s+(?!(?:idea|later|more)\b))\b/i.test(text) && !UNCERTAIN.test(text);
+  return /\b(?:do not|don['’]t|must not|should not|no need (?:for|to)|without|exclude|not required|no(?=\s+|$)(?!\s+(?:idea|later|more|less)\b))\b/i.test(text) && !UNCERTAIN.test(text);
 }
 
 function intent(text, id, value) {
@@ -167,11 +167,23 @@ function intent(text, id, value) {
 function projectKind(value) {
   if (/redesign|revamp|refresh/i.test(value)) return 'redesign';
   if (/commerce|online store/i.test(value)) return 'commerce';
-  if (/mobile/i.test(value)) return 'mobile';
+  if (/mobile|^app$/i.test(value)) return 'mobile';
   if (/ui\s*[/&-]\s*ux|interface design/i.test(value)) return 'design';
   if (/writing/i.test(value)) return 'writing';
   if (/logo|brand/i.test(value)) return 'branding';
   return 'website';
+}
+
+// Reject impossible dates instead of letting JavaScript roll them into the next month.
+function validCalendarDate(value) {
+  if (value.includes('/')) return false; // Day/month order is ambiguous.
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const parts = value.match(/\d+/g);
+  const name = value.match(/[a-z]{3,}/i)?.[0].slice(0, 3).toLowerCase();
+  const month = iso ? Number(iso[2]) : 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(name) + 1;
+  const day = Number(iso ? iso[3] : parts[0]);
+  const year = Number(iso ? iso[1] : parts[1] || 2000);
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
 function normalize(id, value) {
@@ -184,7 +196,7 @@ function normalize(id, value) {
     const amount = clean.match(/\d+(?:\.\d+)?/);
     if (amount) {
       const currency = /₹|\binr\b|\brs\.?|rupees?/.test(clean) ? 'inr'
-        : /€|\beur\b/.test(clean) ? 'eur' : /£|\bgbp\b/.test(clean) ? 'gbp'
+        : /€|\beur(?:os?)?\b/.test(clean) ? 'eur' : /£|\bgbp\b/.test(clean) ? 'gbp'
           : /\bcad\b/.test(clean) ? 'cad' : /\baud\b/.test(clean) ? 'aud'
             : /\$|\busd\b|dollars?/.test(clean) ? 'usd' : '';
       return currency + Number(amount[0]) * (/\d\s*k\b/.test(clean) ? 1000 : 1);
@@ -221,8 +233,12 @@ function mergeFinding(id, observations) {
   const included = firm.filter(item => !item.excluded);
   const excluded = firm.length > 0 && included.length === 0;
   const values = new Map(included.map(item => [normalize(id, item.value), item.value]));
+  const budgetRange = id === 'budget' && included.length === 2
+    && /^\s*to\s*$/i.test(included[0].sentence.slice(
+      included[0].evidence.end - included[0].sentenceStart,
+      included[1].evidence.start - included[1].sentenceStart));
   const sameSentenceAlternatives = included.length > 1 && included.every(item => item.sentence === included[0].sentence)
-    && /\b(?:or|between)\b|\d\s*[-–]\s*[$₹€£]?\s*\d/i.test(included[0].sentence);
+    && (budgetRange || /\b(?:or|between)\b|\d\s*[-–]\s*[$₹€£]?\s*\d/i.test(included[0].sentence));
   const comparable = (id === 'pages' || id.endsWith('deadline'))
     && !(id.endsWith('deadline') && included.some(item => /\b(?:days?|weeks?|months?)\b/i.test(item.value))
       && included.some(item => !/\b(?:days?|weeks?|months?)\b/i.test(item.value)));
@@ -257,33 +273,17 @@ function mergeFinding(id, observations) {
 }
 
 export function analyzeRules(source) {
-  // Match wrapped text consistently while retaining the original evidence offsets.
-  if (source.includes('\r\n')) {
-    const offsets = [];
-    for (let i = 0; i < source.length; i++) {
-      offsets.push(i);
-      if (source[i] === '\r' && source[i + 1] === '\n') i++;
-    }
-    offsets.push(source.length);
-    const findings = analyzeRules(source.replaceAll('\r\n', '\n'));
-    return findings.map(finding => ({
-      ...finding,
-      evidence: finding.evidence.map(span => {
-        const start = offsets[span.start], end = offsets[span.end];
-        return { start, end, text: source.slice(start, end) };
-      }),
-    }));
-  }
-  if (detectLanguage(source) !== 'es') return analyzeEnglish(source);
+  if (!source.includes('\r\n') && detectLanguage(source) !== 'es') return analyzeEnglish(source);
   const { text, offsets } = normalizeRequest(source);
-  const sentences = requestSentences(source);
+  const sentences = requestSentences(text);
   return analyzeEnglish(text).map(finding => {
     const evidence = finding.evidence.map(span => {
       const start = offsets[span.start], end = offsets[span.end];
       return { start, end, text: source.slice(start, end) };
     });
     const supportingSentences = sentences.filter(sentence => evidence.some(span =>
-      span.start >= sentence.start && span.start < sentence.start + sentence.text.length)).map(s => s.text);
+      span.start >= offsets[sentence.start] && span.start < offsets[sentence.start + sentence.text.length]))
+      .map(s => source.slice(offsets[s.start], offsets[s.start + s.text.length]));
     return { ...finding, evidence, supportingSentences };
   });
 }
@@ -312,7 +312,7 @@ function analyzeEnglish(text) {
         const prefix = context.slice(0, match.index);
         const suffix = context.slice(match.index + match[0].length);
         const negative = isExcluded(prefix) || /^\s+(?:is |are )?(?:not (?:needed|required)|out of scope)\b/i.test(suffix);
-        items.push({ value, classification, evidence, sentence: sentence.text, existing: options.existing ?? false,
+        items.push({ value, classification, evidence, sentenceStart: sentence.start, sentence: sentence.text, existing: options.existing ?? false,
           approximate: options.approximate ?? ((id === 'budget' || id.endsWith('deadline')) && APPROXIMATE.test(value)), specific: options.specific ?? false,
           excluded: options.excluded ?? negative, replacement: REPLACEMENT.test(context) });
         found.set(id, items);
@@ -340,7 +340,7 @@ function analyzeEnglish(text) {
           addContext('existing-logo', { existing: true, excluded: false });
           continue;
         }
-        if (isExcluded(context) || (existingContext && !requestVerb) || (isLogo && !requestVerb && !projectHeading && !/^\s*logo\s*\.?\s*$/i.test(context))) continue;
+        if (isExcluded(context.slice(0, match.index)) || (existingContext && !requestVerb) || (isLogo && !requestVerb && !projectHeading && !/^\s*logo\s*\.?\s*$/i.test(context))) continue;
         if (matchedKind === 'branding' && ['website', 'redesign', 'commerce', 'mobile'].includes(kind)) continue;
         if (matchedKind === 'website' && /\b(?:redesign|revamp|refresh)\b/i.test(context) && requestVerb) {
           if (kind === 'website') found.delete('type');
@@ -383,7 +383,9 @@ function analyzeEnglish(text) {
       if ((TIMELINE.test(context) || durationTarget) && !/\b(?:last updated|received on|submitted on|sent on|published on|originally launched)\b/i.test(context)
         && !(existingContext && !/\b(?:need|must|want|should|deadline|timeline|expected)\b/i.test(context))) {
         const milestone = /\b(?:draft|prototype|mockup)\b/i.test(context) && !/\b(?:final|launch|go live)\b/i.test(context) ? 'draft-deadline' : 'deadline';
-        addMatches(milestone, DATE, { classification: /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(context) ? 'unclear' : undefined });
+        for (const date of context.matchAll(DATE)) {
+          add(milestone, date, { classification: validCalendarDate(date[0]) ? undefined : 'unclear' });
+        }
         for (const match of context.matchAll(DURATION)) {
           addQualified(milestone, match, { classification: (durationTarget || (/\b(?:within|in|from|after|before)\b/i.test(context) && !/\b(?:from|after|of)\s+(?:project )?(?:kickoff|approval|signoff|sign-off)\b/i.test(context))) ? 'tentative' : undefined });
         }
@@ -443,7 +445,7 @@ function analyzeEnglish(text) {
       if (editing && writingRequested) {
         add('writing-help', editing);
         if (!/\b(?:edit|editing) (?:all|each)\b/i.test(context)) add('writing-scope-detail', editing, { classification: 'unclear', value: '' });
-      } else if (/\b(?:writing|rewriting|editing|copywriting|write|rewrite)\b/i.test(context) && writingRequested) {
+      } else if ((kind !== 'writing' || /\b(?:rewriting|editing|rewrite)\b/i.test(context)) && /\b(?:writing|rewriting|editing|copywriting|write|rewrite)\b/i.test(context) && writingRequested) {
         const confirmation = UNCERTAIN.test(context) ? 'unclear' : /\b(?:may|might) need\b/i.test(context) ? 'optional' : undefined;
         addContext(confirmation === 'unclear' ? 'writing-scope-detail' : 'writing-help', { classification: confirmation });
       }

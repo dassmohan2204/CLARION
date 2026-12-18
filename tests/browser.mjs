@@ -1,5 +1,5 @@
 import { intake, downloads } from './journeys.mjs';
-﻿import { tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -69,6 +69,11 @@ try {
       if (mode === 'rules') {
         const budget = page.locator('#finding-budget');
         await budget.locator('.resolve-finding summary').click();
+        await budget.locator('input').fill('not sure');
+        await budget.getByText('Save and re-analyse').click();
+        await page.locator('#finding-budget.unclear').waitFor();
+        const update = budget.locator('.resolve-finding');
+        if (!await update.evaluate(el => el.open)) await update.locator('summary').click();
         await budget.locator('input').fill('$950');
         await budget.getByText('Save and re-analyse').click();
         await page.locator('.evolution').getByText(/missing → confirmed/).waitFor();

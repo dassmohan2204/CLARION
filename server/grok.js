@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 import { analyzeRules, fieldInfo, APPROXIMATE, OPTIONAL, UNCERTAIN, isExcluded, requestSentences, requestSource } from './engine.js';
 
 const statuses = ['confirmed', 'unclear', 'missing', 'optional', 'tentative', 'conflict'];

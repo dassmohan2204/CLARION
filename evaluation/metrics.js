@@ -5,7 +5,14 @@ export function evaluate(samples, analyze = analyzeRules) {
   const scores = Object.fromEntries(categories.map(c => [c, { tp: 0, fp: 0, fn: 0 }]));
   const errors = [];
   for (const { text, labels } of samples) {
-    const actual = new Map(analyze(text).map(f => [f.id, f.classification]));
+    const actual = new Map();
+    for (const { id, classification } of analyze(text)) {
+      if (!Object.hasOwn(scores, classification)) throw new Error('Unknown category for ' + id);
+      if (actual.has(id)) {
+        scores[classification].fp++;
+        errors.push({ text, id, predicted: classification, reason: 'duplicate prediction' });
+      } else actual.set(id, classification);
+    }
     for (const id of new Set([...Object.keys(labels), ...actual.keys()])) {
       const expected = labels[id], predicted = actual.get(id);
       if (expected === predicted) scores[expected].tp++;
@@ -22,5 +29,7 @@ export function evaluate(samples, analyze = analyzeRules) {
     row.recall = tp / (tp + fn || 1);
     row.f1 = 2 * tp / (2 * tp + fp + fn || 1);
   }
-  return { samples: samples.length, scores, errors };
+  const labelled = samples.reduce((sum, sample) => sum + Object.keys(sample.labels).length, 0);
+  const exact = samples.length - new Set(errors.map(e => e.text)).size;
+  return { samples: samples.length, labelled, exact, scores, errors };
 }

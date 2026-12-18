@@ -1,3 +1,5 @@
+import { analysisMetrics, classificationOf, metricEntries } from './analysis-insights.js';
+
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, char => entities[char]);
 
@@ -55,4 +57,3 @@ export function downloadFile(contents, type, name) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-import { analysisMetrics, classificationOf, metricEntries } from './analysis-insights.js';

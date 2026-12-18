@@ -29,4 +29,11 @@ app.post('/api/analyze', rateLimit({ windowMs: 60000, limit: 20 }), async (req, 
   res.json({ language: detectLanguage(text), engine: 'Rule-based engine', findings: analyzeRules(text) });
 });
 
+// Keep parser errors consistent with the validation response.
+app.use((error, _req, res, next) => {
+  if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON request.' });
+  if (error.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large.' });
+  next(error);
+});
+
 export default app;

@@ -112,6 +112,10 @@ Set both xAI variables to make Grok available. Each analysis still requires the 
 | `npm.cmd test` | Run automated regression tests |
 | `npm.cmd run build` | Build the frontend into `client/dist` |
 | `npm.cmd run check` | Run tests and create the production build |
+| `npm.cmd run evaluate` | Print precision, recall, F1 and mismatches by category |
+| `npm.cmd run test:browser` | Build and run desktop and mobile-width browser journeys |
+| `npm.cmd run verify` | Run unit and API tests, build, evaluate and run Edge journeys |
+| `npm.cmd run report` | Rebuild product PDF, Markdown and evaluation JSON |
 | `npm.cmd start` | Serve the production build and API after building |
 
 ## API reference
@@ -142,11 +146,14 @@ CLARION/
 │   ├── main.jsx             # Application and workspace
 │   ├── RequestInput.jsx     # Request editor and upload controls
 │   ├── RequirementReview.jsx # Findings, metrics, and clarification UI
-│   ├── request-file.js      # Document text extraction
-│   └── analysis-insights.js # Brief generation and analysis metrics
+│   ├── documents/           # PDF, OCR, DOCX and text intake
+│   ├── reports/             # Brief, metrics, HTML and PDF generation
+│   ├── operation.js         # Time limits for asynchronous jobs
+│   └── evolution.js         # Reply classification and saved state validation
 ├── server/
 │   ├── app.js               # Shared Express API
 │   ├── index.js             # Local server entry point
+│   ├── language.js          # Spanish vocabulary and source offset mapping
 │   ├── engine.js            # Rule-based analysis
 │   └── grok.js              # Optional xAI integration and validation
 ├── evaluation/              # Labelled requests and precision, recall and F1
@@ -161,7 +168,9 @@ CLARION/
 
 ## Round 3
 
-Run **npm run evaluate** to compare the local rules against 30 synthetic requests in evaluation/dataset.js. Run **npm run --silent evaluate -- --json** for machine-readable output. No API key or server is required.
+Run **npm run evaluate** to compare the local rules against 40 synthetic requests in evaluation/dataset.js. Run **npm run --silent evaluate -- --json** for machine-readable output. No API key or server is required.
+
+The first 30 examples form the original baseline. Ten additional cases exercise exclusions, Spanish dates, contradictory prices and other edge cases. The current rules matched 242 labelled fields across all 40 requests. The labels were used while improving the rules, so this is regression evidence. See [evaluation JSON](submission/evaluation.json) for counts by class and [the marking checklist](submission/Checklist.md) for evidence by rubric area.
 
 Each sample starts with the missing fields required for its project type. Explicit labels override those defaults. Copywriting as a project type alone does not count as a separate editing service. Matching uses request, field ID and category. An incorrect category counts as a false positive for the prediction and a false negative for the expected category. Extra and omitted fields count too. Undefined ratios score zero. These examples measure field classification only. They are a small development set with few rare cases, so scores cannot establish accuracy on unseen requests.
 
@@ -174,7 +183,7 @@ Each sample starts with the missing fields required for its project type. Explic
 
 Run **npm run test:browser** with Microsoft Edge installed (or set BROWSER_CHANNEL to chrome for Google Chrome). Playwright builds the app and tests desktop and mobile widths on a temporary local server. It uses real rule-based analysis and fallback, simulates Grok success, and checks saved replies after reload. No xAI key is needed.
 
-The Round 3 clean install passed **87 automated tests**, a production build and the Edge journeys at 1366 and 390 pixels. Desktop intake tests cover empty and invalid uploads, a Spanish DOCX fixture, a generated two-page PDF, a synthetic PNG with real English OCR, the Northstar text fixture, cancellation and a failed request. Both widths check all three downloads, repeated Markdown export and reopening after refresh.
+The Round 3 clean install passed **103 automated tests across five suites**, a production build and the Edge journeys at 1366 and 390 pixels. Desktop intake tests cover empty and invalid uploads, a Spanish DOCX fixture, a generated two-page PDF, a synthetic PNG with real English OCR, the Northstar text fixture, cancellation and a failed request. Both widths check all three downloads, repeated Markdown export and reopening after refresh.
 
 The Northstar regression verifies that CLARION:
 
@@ -196,7 +205,7 @@ The Northstar regression verifies that CLARION:
 4. Open the preview deployment and check `/api/health`. Confirm that `ok` is `true` and that the `grok` flag matches your configuration.
 5. Analyse a sample request, upload a PDF and an image, and download a report before promoting the preview to production.
 
-The Vercel entry points passed local smoke tests. A hosted preview and live xAI request remain to be verified.
+Verify the production release after each push. A successful health response with `grok: false` means the rules are available and optional xAI is unconfigured. No live provider call is part of the automated tests.
 
 ## Team Phantom Coders
 
@@ -213,7 +222,7 @@ The Vercel entry points passed local smoke tests. A hosted preview and live xAI 
 
 The English and Spanish rule-based engine can miss unfamiliar phrasing or complex context. OCR quality depends on the scan or image, so users should review extracted text before analysing it.
 
-See the [product report](submission/CLARION-Product.pdf) or [text version](submission/CLARION-Product.md) for the full feature list, architecture, testing boundaries and roadmap. Planned work covers independent labels, multilingual OCR benchmarks and dated revisions. Run **node submission/product.mjs** from the root to rebuild the report and evaluation JSON. The included screenshot and test counts document the Round 3 run.
+See the [product report](submission/CLARION-Product.pdf) or [text version](submission/CLARION-Product.md) for the full feature list, architecture, testing boundaries and roadmap. Planned work covers independent labels, multilingual OCR benchmarks and dated revisions. Run **npm run report** from the root to rebuild the report and evaluation JSON. Review the included screenshot and test counts when preparing a later release. Never commit .env, node_modules, client/dist or local source archives.
 
 ## License
 

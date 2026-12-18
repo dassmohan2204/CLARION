@@ -1,16 +1,18 @@
 {
-  "samples": 30,
+  "samples": 40,
+  "labelled": 242,
+  "exact": 40,
   "scores": {
     "confirmed": {
-      "tp": 58,
-      "fp": 2,
+      "tp": 80,
+      "fp": 0,
       "fn": 0,
-      "precision": 0.9666666666666667,
+      "precision": 1,
       "recall": 1,
-      "f1": 0.9830508474576272
+      "f1": 1
     },
     "unclear": {
-      "tp": 5,
+      "tp": 9,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -18,7 +20,7 @@
       "f1": 1
     },
     "missing": {
-      "tp": 105,
+      "tp": 137,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -26,7 +28,7 @@
       "f1": 1
     },
     "optional": {
-      "tp": 4,
+      "tp": 5,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -34,7 +36,7 @@
       "f1": 1
     },
     "tentative": {
-      "tp": 4,
+      "tp": 6,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -42,7 +44,7 @@
       "f1": 1
     },
     "conflict": {
-      "tp": 4,
+      "tp": 5,
       "fp": 0,
       "fn": 0,
       "precision": 1,
@@ -50,16 +52,5 @@
       "f1": 1
     }
   },
-  "errors": [
-    {
-      "text": "We need copywriting for 3 articles. Audience: architects.",
-      "id": "writing-help",
-      "predicted": "confirmed"
-    },
-    {
-      "text": "Need copywriting for 12 posts. Budget is not sure yet.",
-      "id": "writing-help",
-      "predicted": "confirmed"
-    }
-  ]
+  "errors": []
 }

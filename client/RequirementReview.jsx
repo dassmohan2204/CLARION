@@ -1,5 +1,5 @@
 import { VAGUE } from '../server/engine.js';
-import { classificationOf, metricEntries, prioritizedQuestions } from './analysis-insights.js';
+import { classificationOf, metricEntries, prioritizedQuestions } from './reports/analysis-insights.js';
 
 const GROUPS = [
   ['confirmed', 'Confirmed requirements'],

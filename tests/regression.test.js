@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { analyzeRules } from '../server/engine.js';
 import { mergeGrokFindings } from '../server/grok.js';
-import { analysisMetrics, buildProjectBrief, prioritizedQuestions } from '../client/analysis-insights.js';
-import { buildAnalysisReport } from '../client/analysis-report.js';
-import { createAnalysisPdf } from '../client/analysis-pdf.js';
+import { analysisMetrics, buildProjectBrief, prioritizedQuestions } from '../client/reports/analysis-insights.js';
+import { buildAnalysisReport } from '../client/reports/analysis-report.js';
+import { createAnalysisPdf } from '../client/reports/analysis-pdf.js';
 
 const redesign = readFileSync(new URL('./fixtures/website-redesign.txt', import.meta.url), 'utf8');
 // Extracted directly from the original two-page Northstar Studio PDF.

@@ -15,6 +15,13 @@ const phrases = {
   pantallas: 'screens', audiencia: 'audience', buscar: 'search', alojamiento: 'hosting',
   contenido: 'content', plazo: 'deadline', semanas: 'weeks', días: 'days',
 };
+const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const englishMonths = 'January February March April May June July August September October November December'.split(' ');
+months.forEach((month, index) => {
+  phrases['de ' + month + ' de'] = englishMonths[index];
+  phrases['de ' + month] = englishMonths[index];
+});
+
 const pattern = new RegExp('(?<![\\p{L}\\p{N}])(' + Object.keys(phrases).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
 
 export function detectLanguage(text) {
@@ -30,9 +37,12 @@ export function normalizeRequest(source) {
     text += value;
     cursor = end;
   }
-  for (const match of source.matchAll(pattern)) {
+  // A Windows newline is one logical space between wrapped words.
+  // Preserve its original width in the offset map, just like translated phrases.
+  const tokens = new RegExp(pattern.source + '|\\r\\n', pattern.flags);
+  for (const match of source.matchAll(tokens)) {
     append(source.slice(cursor, match.index), match.index);
-    append(phrases[match[0].toLowerCase()], match.index + match[0].length);
+    append(match[0] === '\r\n' ? '\n' : phrases[match[0].toLowerCase()], match.index + match[0].length);
   }
   append(source.slice(cursor), source.length);
   offsets.push(source.length);

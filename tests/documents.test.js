@@ -1,5 +1,5 @@
 import { test, expect, vi } from 'vitest';
-import { readRequestFile } from '../client/request-file.js';
+import { readRequestFile } from '../client/documents/request-file.js';
 
 test('mixed PDF retains page order, reuses OCR and flags unreadable scans', async () => {
   const scan = { read: vi.fn().mockResolvedValueOnce('Second').mockResolvedValueOnce(''), close: vi.fn() };
@@ -18,7 +18,7 @@ test('mixed PDF retains page order, reuses OCR and flags unreadable scans', asyn
     },
   };
   vi.doMock('pdfjs-dist', () => ({ GlobalWorkerOptions: {}, getDocument: () => ({ promise: pdf, destroy }) }));
-  vi.doMock('../client/request-ocr.js', () => ({ createRequestOcr }));
+  vi.doMock('../client/documents/request-ocr.js', () => ({ createRequestOcr }));
   vi.stubGlobal('document', { createElement: () => ({}) });
   try {
     const progress = vi.fn(), warn = vi.fn();
@@ -33,6 +33,6 @@ test('mixed PDF retains page order, reuses OCR and flags unreadable scans', asyn
   } finally {
     vi.unstubAllGlobals();
     vi.doUnmock('pdfjs-dist');
-    vi.doUnmock('../client/request-ocr.js');
+    vi.doUnmock('../client/documents/request-ocr.js');
   }
 });
