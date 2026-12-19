@@ -156,11 +156,12 @@ export function isExcluded(text) {
 function intent(text, id, value) {
   if (/\?\s*$/.test(text)) return 'unclear';
   if (UNCERTAIN.test(text)) return 'unclear';
+  if (id === 'pages' && APPROXIMATE.test(value)) return 'tentative';
   if ((id === 'budget' || id.endsWith('deadline')) && (APPROXIMATE.test(value) || OPTIONAL.test(text))) return 'tentative';
   if (id.endsWith('deadline') && /\b(?:hope|hoping|aim|aiming|target(?:ing)?)\b/i.test(text)) return 'tentative';
   if (id === 'booking' && /\b(?:advise on|explore|evaluate|look into)\b/i.test(text)) return 'optional';
   if (OPTIONAL.test(text)) return id === 'platform' ? 'unclear' : 'optional';
-  if (id === 'design' && VAGUE.test(value)) return 'unclear';
+  if (id === 'design' && VAGUE.test(value) && !/\b(?:make it look|(?:need|want) (?:a |an |una? )?(?:website )?(?:modern|professional))\b/i.test(text)) return 'unclear';
   return 'confirmed';
 }
 
@@ -273,7 +274,7 @@ function mergeFinding(id, observations) {
 }
 
 export function analyzeRules(source) {
-  if (!source.includes('\r\n') && detectLanguage(source) !== 'es') return analyzeEnglish(source);
+  if (!source.includes('\r\n') && !source.includes('€') && detectLanguage(source) !== 'es') return analyzeEnglish(source);
   const { text, offsets } = normalizeRequest(source);
   const sentences = requestSentences(text);
   return analyzeEnglish(text).map(finding => {
@@ -284,7 +285,10 @@ export function analyzeRules(source) {
     const supportingSentences = sentences.filter(sentence => evidence.some(span =>
       span.start >= offsets[sentence.start] && span.start < offsets[sentence.start + sentence.text.length]))
       .map(s => source.slice(offsets[s.start], offsets[s.start + s.text.length]));
-    return { ...finding, evidence, supportingSentences };
+    const content = ['content', 'existing-content'].includes(finding.id);
+    const value = content && finding.evidence.length === 1 && finding.value === finding.evidence[0].text
+      ? evidence[0].text : finding.value;
+    return { ...finding, value, evidence, supportingSentences };
   });
 }
 
@@ -313,7 +317,7 @@ function analyzeEnglish(text) {
         const suffix = context.slice(match.index + match[0].length);
         const negative = isExcluded(prefix) || /^\s+(?:is |are )?(?:not (?:needed|required)|out of scope)\b/i.test(suffix);
         items.push({ value, classification, evidence, sentenceStart: sentence.start, sentence: sentence.text, existing: options.existing ?? false,
-          approximate: options.approximate ?? ((id === 'budget' || id.endsWith('deadline')) && APPROXIMATE.test(value)), specific: options.specific ?? false,
+          approximate: options.approximate ?? ((id === 'pages' || id === 'budget' || id.endsWith('deadline')) && APPROXIMATE.test(value)), specific: options.specific ?? false,
           excluded: options.excluded ?? negative, replacement: REPLACEMENT.test(context) });
         found.set(id, items);
       };
@@ -358,7 +362,7 @@ function analyzeEnglish(text) {
       const pageRanges = [...context.matchAll(PAGE_RANGE)];
       for (const range of pageRanges) add('pages', range, { classification: 'unclear' });
       for (const match of context.matchAll(PAGE_COUNT)) {
-        if (!pageRanges.some(range => range.index <= match.index && range.index + range[0].length >= match.index + match[0].length)) add('pages', match);
+        if (!pageRanges.some(range => range.index <= match.index && range.index + range[0].length >= match.index + match[0].length)) addQualified('pages', match);
       }
       const namedPages = /\b(?:home\s?page)(?:\s*,\s*|\s+and\s+)(?:an?\s+)?about(?:\s+us)?\s+page\s*,?\s*(?:an?\s+)?services\s+page\s*,?\s*and\s+(?:an?\s+)?contact(?:\s+us)?\s+page\b/i.exec(context);
       if (namedPages && /\b(?:need|want|include|build|design)\b/i.test(context)) {

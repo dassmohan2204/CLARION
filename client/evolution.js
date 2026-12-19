@@ -46,7 +46,9 @@ export function revise(original, replies) {
     return {
       ...field, classification, status: confirmed ? 'confirmed' : 'unclear',
       conflict: classification === 'conflict', existing: false, excluded,
-      approximate: APPROXIMATE.test(answer), resolvedByClient: confirmed, confidence: null,
+      approximate: APPROXIMATE.test(answer), resolvedByClient: confirmed,
+      confidence: confirmed ? 0.95 : classification === 'conflict' ? 0.9 : 0.8,
+      supportingSentences: [...new Set([...(field.supportingSentences || []), value])],
       value: excluded ? 'Excluded: ' + value : value,
       explanation: confirmed ? 'Confirmed by client reply.' : 'Client reply still needs clarification.',
       question: confirmed ? '' : field.question || 'Please clarify ' + field.label + '.',
